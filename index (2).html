@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>X va O o’yini</title>
+<meta name="claude:search" content="Ikki kishilik X va O (tic-tac-toe) o’yini va uning C++ kodi. 3×3 taxtada navbat bilan yuriladi, kodni ko’rish va nusxalash mumkin.">
+<style>
+:root{--bg:#eef3fb;--card:#fff;--ink:#17233d;--x:#c2255c;--o:#1864ab;--line:#8aa0c8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a2c;--card:#1c2740;--ink:#e8eefc;--x:#ff8fb1;--o:#74c0fc;--line:#52688f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a2c;--card:#1c2740;--ink:#e8eefc;--x:#ff8fb1;--o:#74c0fc;--line:#52688f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px;text-align:center}
+#taxta{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--line);max-width:320px;margin:16px auto}
+#taxta button{aspect-ratio:1;border:0;background:var(--bg);color:var(--line);font-size:1.2rem;cursor:pointer}
+#taxta button.X,#taxta button.O{font-size:3.5rem;font-weight:700}
+#taxta button.X{color:var(--x)}#taxta button.O{color:var(--o)}
+.b{padding:10px 18px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+details{margin-top:24px;text-align:left}summary{cursor:pointer;padding:8px 0}
+pre{overflow-x:auto;background:var(--card);padding:12px;border-radius:8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>X va O</h1>
+<p id="holat" aria-live="polite"></p>
+<div id="taxta"></div>
+<button class="b" id="yangi">Yangi o’yin</button>
+<details>
+<summary>C++ kodi</summary>
+<button class="b" id="nusxa">Kodni nusxalash</button>
+<pre><code id="kod">#include &lt;cctype&gt;
+#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+
+using namespace std;
+
+string boshJoyniTozala(const string&amp; satr) {
+    size_t bosh = 0;
+    while (bosh &lt; satr.size() &amp;&amp; isspace(static_cast&lt;unsigned char&gt;(satr[bosh]))) {
+        ++bosh;
+    }
+    size_t oxir = satr.size();
+    while (oxir &gt; bosh &amp;&amp; isspace(static_cast&lt;unsigned char&gt;(satr[oxir - 1]))) {
+        --oxir;
+    }
+    return satr.substr(bosh, oxir - bosh);
+}
+
+int katakRaqaminiOl(const string&amp; kirish) {
+    string s = boshJoyniTozala(kirish);
+    if (s.empty()) {
+        throw runtime_error("Son kiriting!");
+    }
+
+    size_t i = 0;
+    bool manfiy = false;
+    if (s[i] == '+' || s[i] == '-') {
+        manfiy = (s[i] == '-');
+        ++i;
+    }
+    if (i == s.size()) {
+        throw runtime_error("Son kiriting!");
+    }
+
+    for (size_t j = i; j &lt; s.size(); ++j) {
+        if (!isdigit(static_cast&lt;unsigned char&gt;(s[j]))) {
+            throw runtime_error("Son kiriting!");
+        }
+    }
+
+    int son = 0;
+    try {
+        son = stoi(s);
+    } catch (...) {
+        throw runtime_error("Son kiriting!");
+    }
+
+    if (manfiy &amp;&amp; son &gt; 0) {
+        son = -son;
+    }
+
+    if (son &lt; 1 || son &gt; 9) {
+        throw runtime_error("Son 1 dan 9 gacha bo'lishi kerak!");
+    }
+
+    return son;
+}
+
+void chiz(const char taxta[9]) {
+    for (int q = 0; q &lt; 3; ++q) {
+        for (int u = 0; u &lt; 3; ++u) {
+            int indeks = q * 3 + u;
+            cout &lt;&lt; " " &lt;&lt; taxta[indeks];
+            if (u &lt; 2) {
+                cout &lt;&lt; " |";
+            }
+        }
+        cout &lt;&lt; "\n";
+        if (q &lt; 2) {
+            cout &lt;&lt; "---+---+---\n";
+        }
+    }
+}
+
+char golib(const char taxta[9]) {
+    const int yutuqlar[8][3] = {
+        {0, 1, 2}, {3, 4, 5}, {6, 7, 8},
+        {0, 3, 6}, {1, 4, 7}, {2, 5, 8},
+        {0, 4, 8}, {2, 4, 6}
+    };
+
+    for (int i = 0; i &lt; 8; ++i) {
+        int a = yutuqlar[i][0];
+        int b = yutuqlar[i][1];
+        int c = yutuqlar[i][2];
+
+        if (taxta[a] == taxta[b] &amp;&amp; taxta[b] == taxta[c]) {
+            if (taxta[a] == 'X') {
+                return 'X';
+            } else if (taxta[a] == 'O') {
+                return 'O';
+            }
+        }
+    }
+
+    return ' ';
+}
+
+bool durangmi(const char taxta[9]) {
+    for (int i = 0; i &lt; 9; ++i) {
+        if (taxta[i] != 'X' &amp;&amp; taxta[i] != 'O') {
+            return false;
+        }
+    }
+    return golib(taxta) == ' ';
+}
+
+void yurish(char taxta[9], int katak, char oyinchi) {
+    if (katak &lt; 1 || katak &gt; 9) {
+        throw runtime_error("Son 1 dan 9 gacha bo'lishi kerak!");
+    }
+
+    int indeks = katak - 1;
+    if (taxta[indeks] == 'X' || taxta[indeks] == 'O') {
+        throw runtime_error("Bu katak band!");
+    }
+
+    taxta[indeks] = oyinchi;
+}
+
+int main() {
+    char taxta[9];
+    for (int i = 0; i &lt; 9; ++i) {
+        taxta[i] = static_cast&lt;char&gt;('1' + i);
+    }
+
+    char joriyOyinchi = 'X';
+    char yakuniyGolib = ' ';
+
+    while (true) {
+        chiz(taxta);
+        cout &lt;&lt; "O'yinchi " &lt;&lt; joriyOyinchi &lt;&lt; ", katakni tanlang (1-9): ";
+
+        string satr;
+        if (!getline(cin, satr)) {
+            return 0;
+        }
+
+        try {
+            int katak = katakRaqaminiOl(satr);
+            yurish(taxta, katak, joriyOyinchi);
+
+            yakuniyGolib = golib(taxta);
+            if (yakuniyGolib == 'X' || yakuniyGolib == 'O') {
+                break;
+            } else if (durangmi(taxta)) {
+                break;
+            } else {
+                if (joriyOyinchi == 'X') {
+                    joriyOyinchi = 'O';
+                } else {
+                    joriyOyinchi = 'X';
+                }
+            }
+        } catch (const exception&amp; xato) {
+            cout &lt;&lt; "Xato: " &lt;&lt; xato.what() &lt;&lt; "\n";
+        }
+    }
+
+    chiz(taxta);
+
+    if (yakuniyGolib == 'X') {
+        cout &lt;&lt; "G'olib: X o'yinchi! Tabriklaymiz!\n";
+    } else if (yakuniyGolib == 'O') {
+        cout &lt;&lt; "G'olib: O o'yinchi! Tabriklaymiz!\n";
+    } else {
+        cout &lt;&lt; "Durang!\n";
+    }
+
+    return 0;
+}</code></pre>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const Y=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let t,o,tugadi;
+const navbat=()=>`O’yinchi ${o}, katakni tanlang`;
+function boshla(){
+  t=Array(9).fill('');o='X';tugadi=false;
+  $('taxta').replaceChildren(...t.map((_,i)=>{const b=document.createElement('button');b.textContent=i+1;b.onclick=()=>yur(i,b);return b}));
+  $('holat').textContent=navbat();
+}
+function yur(i,b){
+  if(tugadi)return;
+  if(t[i]){$('holat').textContent='Xato: Bu katak band!';return}
+  t[i]=o;b.textContent=o;b.className=o;
+  if(Y.some(q=>q.every(k=>t[k]===o))){tugadi=true;$('holat').textContent=`G’olib: ${o} o’yinchi! Tabriklaymiz!`}
+  else if(t.every(Boolean)){tugadi=true;$('holat').textContent='Durang!'}
+  else{o=o==='X'?'O':'X';$('holat').textContent=navbat()}
+}
+$('yangi').onclick=boshla;
+$('nusxa').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('kod').textContent);$('nusxa').textContent='Nusxalandi'}
+  catch(e){getSelection().selectAllChildren($('kod'));$('nusxa').textContent='Belgilandi, endi nusxalang'}
+};
+boshla();
+</script>
+</body>
+</html>
